@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, GraduationCap, Loader2 } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, GraduationCap, Loader2, Shield, BookOpen, Users } from 'lucide-react';
 import useAuthStore from '../store/authStore';
 
 const DECORATIVE_DOTS = [
@@ -13,12 +13,59 @@ const DECORATIVE_DOTS = [
   { top: '66%', left: '48%' }, { top: '82%', left: '8%' },
 ];
 
+const DEMO_USERS = [
+  {
+    id: 'super_admin',
+    label: 'Super Admin',
+    email: 'nitigyaaswani@gmail.com',
+    password: 'admin123',
+    icon: Shield,
+    accent: 'text-rose-600 dark:text-rose-400',
+    iconBg: 'bg-rose-500/10',
+  },
+  {
+    id: 'faculty',
+    label: 'Faculty',
+    email: 'aswaninitigya@gmail.com',
+    password: 'admin123',
+    icon: BookOpen,
+    accent: 'text-indigo-600 dark:text-indigo-400',
+    iconBg: 'bg-indigo-500/10',
+  },
+  {
+    id: 'cr',
+    label: 'Class Representative CR',
+    email: 'nitigya.tv@gmail.com',
+    password: 'admin123',
+    icon: Users,
+    accent: 'text-amber-600 dark:text-amber-400',
+    iconBg: 'bg-amber-500/10',
+  },
+  {
+    id: 'student',
+    label: 'Student',
+    email: '2024071042@mmmut.ac.in',
+    password: 'admin123',
+    icon: GraduationCap,
+    accent: 'text-emerald-600 dark:text-emerald-400',
+    iconBg: 'bg-emerald-500/10',
+  },
+];
+
 const Login = () => {
   const { login, isLoading, error, clearError } = useAuthStore();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
+  const [selectedDemo, setSelectedDemo] = useState(null);
+
+  const handleDemoFill = (demo) => {
+    clearError();
+    setEmail(demo.email);
+    setPassword(demo.password);
+    setSelectedDemo(demo.id);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -197,6 +244,44 @@ const Login = () => {
               </svg>
               Apple
             </button>
+          </div>
+
+          {/* Demo version quick-fill box */}
+          <div className="mt-6 p-4 rounded-xl border-2 border-amber-400/70 dark:border-amber-500/50 bg-amber-50/70 dark:bg-amber-500/10">
+            <div className="flex items-center justify-between mb-3">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wide bg-amber-500 text-white shadow-sm">
+                Demo version
+              </span>
+              <span className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                {selectedDemo ? 'Credentials filled — click Sign In' : 'Tap a role to auto-fill'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {DEMO_USERS.map((demo) => {
+                const Icon = demo.icon;
+                const isSelected = selectedDemo === demo.id;
+                return (
+                  <button
+                    key={demo.id}
+                    type="button"
+                    onClick={() => handleDemoFill(demo)}
+                    className={`flex items-center gap-2.5 p-2.5 rounded-lg border text-left transition-all ${
+                      isSelected
+                        ? 'border-brand-500 ring-2 ring-brand-500/20 bg-white dark:bg-slate-800'
+                        : 'border-amber-200/80 dark:border-slate-700 bg-white/80 dark:bg-slate-800/70 hover:border-brand-400 hover:bg-white dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${demo.iconBg}`}>
+                      <Icon className={`w-4 h-4 ${demo.accent}`} />
+                    </div>
+                    <span className="text-xs font-semibold leading-tight" style={{ color: 'var(--text-primary)' }}>
+                      {demo.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
