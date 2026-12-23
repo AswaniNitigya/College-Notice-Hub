@@ -32,6 +32,10 @@ CREATE TABLE IF NOT EXISTS notices (
   source TEXT DEFAULT 'manual' CHECK (source IN ('manual', 'ocr', 'scraper')),
   target_criteria JSONB DEFAULT '{"global": true}',
   status TEXT DEFAULT 'active' CHECK (status IN ('active', 'draft', 'archived')),
+  priority TEXT CHECK (priority IN ('p1', 'p2', 'p3')),
+  pinned_until TIMESTAMPTZ,
+  pinned_audience JSONB,
+  is_edited BOOLEAN DEFAULT false,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 

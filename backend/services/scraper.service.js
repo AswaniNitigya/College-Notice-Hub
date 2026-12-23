@@ -90,85 +90,94 @@ const scrape = async (targetUrls = []) => {
 
       console.log(`Processing new notice: ${pdf.title}`);
 
-      // Log the scrape
-      await supabase.from('scraped_logs').insert([{
-        source_url: pdf.url,
-        content_hash: hash,
-        title: pdf.title,
-        date_found: new Date().toISOString(),
-      }]);
-
-      // Step 1: Extract text from PDF (try pdf-parse first, fallback to OCR)
-      let rawText = '';
-      let pdfBuffer = null;
       try {
-        const pdfResponse = await axios.get(pdf.url, { responseType: 'arraybuffer', timeout: 30000 });
-        pdfBuffer = Buffer.from(pdfResponse.data);
-        const pdfData = await pdfParse(pdfBuffer);
-        rawText = (pdfData.text || '').replace(/\s+/g, ' ').trim();
-      } catch (pdfErr) {
-        console.error(`  PDF download/parse error for ${pdf.url}:`, pdfErr.message);
-      }
-
-      // Check if pdf-parse output is usable — MMMUT PDFs often have garbled text
-      if (!isTextUsable(rawText) && pdfBuffer) {
-        console.log(`  pdf-parse text is garbled/empty, falling back to OCR...`);
+        // Step 1: Extract text from PDF (try pdf-parse first, fallback to OCR)
+        let rawText = '';
+        let pdfBuffer = null;
         try {
-          rawText = await ocrPdfBuffer(pdfBuffer, 2);  // OCR first 2 pages
-        } catch (ocrErr) {
-          console.error(`  OCR fallback failed:`, ocrErr.message);
+          const pdfResponse = await axios.get(pdf.url, { responseType: 'arraybuffer', timeout: 30000 });
+          pdfBuffer = Buffer.from(pdfResponse.data);
+          const pdfData = await pdfParse(pdfBuffer);
+          rawText = (pdfData.text || '').replace(/\s+/g, ' ').trim();
+        } catch (pdfErr) {
+          console.error(`  PDF download/parse error for ${pdf.url}:`, pdfErr.message);
         }
-      }
 
-      // Step 2: Translate title and content if Hindi detected
-      let finalTitle = pdf.title;
-      let finalContent = '';
-
-      if (rawText.length > 20) {
-        // Translate content
-        if (containsHindi(rawText)) {
+        // Check if pdf-parse output is usable — MMMUT PDFs often have garbled text
+        if (!isTextUsable(rawText) && pdfBuffer) {
+          console.log(`  pdf-parse text is garbled/empty, falling back to OCR...`);
           try {
-            console.log(`  Translating content (${rawText.length} chars)...`);
-            const contentToTranslate = rawText.substring(0, 3000); // Limit for translation
-            const translatedContent = await translate(contentToTranslate, 'hi', 'en');
-            finalContent = translatedContent + (rawText.length > 3000 ? '\n\n[Content truncated — view the full PDF for complete details]' : '');
-          } catch (transErr) {
-            console.error(`  Translation failed for content:`, transErr.message);
-            finalContent = rawText.substring(0, 500) + (rawText.length > 500 ? '...' : '');
+            rawText = await ocrPdfBuffer(pdfBuffer, 2);  // OCR first 2 pages
+          } catch (ocrErr) {
+            console.error(`  OCR fallback failed:`, ocrErr.message);
+          }
+        }
+
+        // Step 2: Translate title and content if Hindi detected
+        let finalTitle = pdf.title;
+        let finalContent = '';
+
+        if (rawText.length > 20) {
+          // Translate content
+          if (containsHindi(rawText)) {
+            try {
+              console.log(`  Translating content (${rawText.length} chars)...`);
+              const contentToTranslate = rawText.substring(0, 3000); // Limit for translation
+              const translatedContent = await translate(contentToTranslate, 'hi', 'en');
+              finalContent = translatedContent + (rawText.length > 3000 ? '\n\n[Content truncated — view the full PDF for complete details]' : '');
+            } catch (transErr) {
+              console.error(`  Translation failed for content:`, transErr.message);
+              finalContent = rawText.substring(0, 500) + (rawText.length > 500 ? '...' : '');
+            }
+          } else {
+            // Already in English or mixed — use as-is
+            finalContent = rawText.substring(0, 1500) + (rawText.length > 1500 ? '...' : '');
           }
         } else {
-          // Already in English or mixed — use as-is
-          finalContent = rawText.substring(0, 1500) + (rawText.length > 1500 ? '...' : '');
+          finalContent = 'Detailed content not available. Please view the original PDF.';
         }
-      } else {
-        finalContent = 'Detailed content not available. Please view the original PDF.';
-      }
 
-      // Translate title if it contains Hindi
-      if (containsHindi(pdf.title)) {
-        try {
-          console.log(`  Translating title...`);
-          finalTitle = await translate(pdf.title, 'hi', 'en');
-        } catch (titleErr) {
-          console.error(`  Title translation failed:`, titleErr.message);
-          finalTitle = pdf.title; // keep original
+        // Translate title if it contains Hindi
+        if (containsHindi(pdf.title)) {
+          try {
+            console.log(`  Translating title...`);
+            finalTitle = await translate(pdf.title, 'hi', 'en');
+          } catch (titleErr) {
+            console.error(`  Title translation failed:`, titleErr.message);
+            finalTitle = pdf.title; // keep original
+          }
         }
-      }
 
-      // Step 3: Create the notice with translated content
-      await supabase.from('notices').insert([{
-        title: finalTitle,
-        content: `${finalContent}\n\n*Automatically scraped and translated from MMMUT portal. View the original PDF for full details.*`,
-        category: scrapeCategory,
-        pdf_url: pdf.url,
-        source: 'scraper',
-        target_criteria: { global: true },
-        status: 'active',
-      }]);
+        // Step 3: Create the notice with translated content
+        const { error: insertErr } = await supabase.from('notices').insert([{
+          title: finalTitle,
+          content: `${finalContent}\n\n*Automatically scraped and translated from MMMUT portal. View the original PDF for full details.*`,
+          category: scrapeCategory,
+          pdf_url: pdf.url,
+          source: 'scraper',
+          target_criteria: { global: true },
+          status: 'active',
+        }]);
+
+        if (insertErr) {
+          throw new Error(`Failed to save notice: ${insertErr.message}`);
+        }
+
+        // Log the scrape only after the notice is saved successfully
+        await supabase.from('scraped_logs').insert([{
+          source_url: pdf.url,
+          content_hash: hash,
+          title: finalTitle,
+          date_found: new Date().toISOString(),
+        }]);
 
         results.newCount++;
         results.details.push({ title: finalTitle, url: pdf.url });
         console.log(`  ✅ Saved: ${finalTitle}`);
+      } catch (itemErr) {
+        console.error(`  Failed processing ${pdf.url}:`, itemErr.message);
+        results.skippedCount++;
+      }
       }
     }
 

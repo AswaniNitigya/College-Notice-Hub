@@ -22,7 +22,8 @@ const PostNotice = () => {
   const [targetYear, setTargetYear] = useState('all');
   const [targetSection, setTargetSection] = useState('all');
   const [priority, setPriority] = useState('none');
-  const [pinDuration, setPinDuration] = useState('none');
+  const [pinDuration, setPinDuration] = useState(isEditMode ? 'keep' : 'none');
+  const [currentlyPinnedUntil, setCurrentlyPinnedUntil] = useState(null);
   const [sendNotification, setSendNotification] = useState(false);
   const [posting, setPosting] = useState(false);
   const [loadingInitial, setLoadingInitial] = useState(isEditMode);
@@ -43,6 +44,12 @@ const PostNotice = () => {
       setContent(notice.content || '');
       setCategory(notice.category || 'general');
       setPriority(notice.priority || 'none');
+      setCurrentlyPinnedUntil(
+        notice.pinned_until && new Date(notice.pinned_until) > new Date()
+          ? notice.pinned_until
+          : null
+      );
+      setPinDuration('keep');
       
       if (notice.target_criteria) {
         setTargetBranch(notice.target_criteria.branch || 'all');
@@ -58,7 +65,7 @@ const PostNotice = () => {
     }
   };
 
-  const handlePost = async (status = 'active') => {
+  const handlePost = async () => {
     if (!title.trim() || !content.trim()) {
       alert('Please fill in both title and content.');
       return;
@@ -79,10 +86,12 @@ const PostNotice = () => {
         content,
         category,
         priority: priority === 'none' ? null : priority,
-        pinned_duration: pinDuration === 'none' ? null : pinDuration,
         target_criteria: targetCriteria,
         send_notification: sendNotification,
       };
+      if (pinDuration !== 'keep') {
+        payload.pinned_duration = pinDuration === 'none' ? null : pinDuration;
+      }
 
       if (isEditMode) {
         await api.put(`/notices/${id}`, payload);
@@ -193,14 +202,17 @@ const PostNotice = () => {
           <select value={pinDuration} onChange={(e) => setPinDuration(e.target.value)}
             className="w-full rounded-lg border px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500/30 appearance-none"
             style={{ background: 'var(--bg-input)', borderColor: 'var(--border-color)', color: 'var(--text-primary)' }}>
-            <option value="none">Do not pin</option>
+            {isEditMode && <option value="keep">{currentlyPinnedUntil ? 'Keep current pin' : 'Keep unpinned'}</option>}
+            <option value="none">{currentlyPinnedUntil ? 'Unpin notice' : 'Do not pin'}</option>
             <option value="6h">6 Hours</option>
             <option value="24h">24 Hours</option>
             <option value="1w">1 Week</option>
             <option value="1m">1 Month</option>
           </select>
           <p className="text-xs mt-1.5" style={{ color: 'var(--text-muted)' }}>
-            Pinning will keep this notice at the top for the target audience.
+            {currentlyPinnedUntil
+              ? `Currently pinned until ${new Date(currentlyPinnedUntil).toLocaleString()}.`
+              : 'Pinning will keep this notice at the top for the target audience.'}
           </p>
         </div>
 
@@ -231,7 +243,7 @@ const PostNotice = () => {
 
         {/* Actions */}
         <div className="pt-2">
-          <button onClick={() => handlePost('active')} disabled={posting}
+          <button onClick={handlePost} disabled={posting}
             className="w-full py-2.5 bg-brand-500 hover:bg-brand-600 text-white rounded-lg text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-60 transition-colors">
             {posting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {isEditMode ? 'Save Changes' : 'Post Notice'}

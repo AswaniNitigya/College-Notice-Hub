@@ -20,7 +20,7 @@ const useAuthStore = create((set, get) => ({
       set({ isInitializing: true });
       const { data } = await api.get('/auth/me');
       set({ user: data.user, token, isInitializing: false });
-    } catch (err) {
+    } catch {
       localStorage.removeItem('cnh_token');
       set({ user: null, token: null, isInitializing: false });
     }

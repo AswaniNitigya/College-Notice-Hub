@@ -4,15 +4,16 @@ const supabase = require('../models/supabase');
 const getFeed = async (req, res) => {
   try {
     const { branch, year_of_grad, dept, section } = req.user;
-    const { category, source, important, page = 1, limit = 20 } = req.query;
+    const { category, source, important } = req.query;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.max(1, Math.min(100, parseInt(req.query.limit, 10) || 20));
     const offset = (page - 1) * limit;
 
     let query = supabase
       .from('notices')
-      .select('*, poster:posted_by(id, name, role, avatar_url)', { count: 'exact' })
+      .select('*, poster:posted_by(id, name, role, avatar_url)')
       .eq('status', 'active')
-      .order('created_at', { ascending: false })
-      .range(offset, offset + limit - 1);
+      .order('created_at', { ascending: false });
 
     if (important === 'true') {
       const now = new Date().toISOString();
@@ -21,21 +22,21 @@ const getFeed = async (req, res) => {
       if (category && category !== 'all') {
         query = query.eq('category', category);
       }
-      
+
       if (source) {
         query = query.eq('source', source);
       }
     }
 
-    const { data: notices, error, count } = await query;
+    const { data: notices, error } = await query;
 
     if (error) {
       console.error('Feed fetch error:', error);
       return res.status(500).json({ error: 'Failed to fetch notices.' });
     }
 
-    // Filter by target_criteria (specificity engine)
-    const filtered = notices.filter(notice => {
+    // Filter by target_criteria (specificity engine) before paginating
+    const filtered = (notices || []).filter(notice => {
       const criteria = notice.target_criteria;
       if (!criteria || criteria.global) return true;
 
@@ -55,11 +56,14 @@ const getFeed = async (req, res) => {
       return matches;
     });
 
+    const total = filtered.length;
+    const paginated = filtered.slice(offset, offset + limit);
+
     res.json({
-      notices: filtered,
-      total: count,
-      page: parseInt(page),
-      totalPages: Math.ceil(count / limit),
+      notices: paginated,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
     });
   } catch (err) {
     console.error('Feed error:', err);
@@ -102,11 +106,15 @@ const getNoticeById = async (req, res) => {
 // Post a new notice (manual - Faculty/CR)
 const createNotice = async (req, res) => {
   try {
-    const { title, content, category, target_criteria, pdf_url, original_image_url, priority, pinned_duration, send_notification } = req.body;
+    const { title, content, category, target_criteria, pdf_url, original_image_url, priority, pinned_duration, send_notification, status } = req.body;
 
     if (!title || !content) {
       return res.status(400).json({ error: 'Title and content are required.' });
     }
+
+    const validStatuses = ['active', 'draft'];
+    const noticeStatus = validStatuses.includes(status) ? status : 'active';
+    const normalizedPriority = priority && priority !== 'none' ? priority : null;
 
     // If CR, enforce their own branch/year/section
     let finalTarget = target_criteria || { global: true };
@@ -142,8 +150,8 @@ const createNotice = async (req, res) => {
         posted_by: req.user.id,
         source: 'manual',
         target_criteria: finalTarget,
-        status: 'active',
-        priority: priority || null,
+        status: noticeStatus,
+        priority: normalizedPriority,
         pinned_until: pinned_until
       }])
       .select('*, poster:posted_by(id, name, role, avatar_url)')
@@ -209,8 +217,8 @@ const updateNotice = async (req, res) => {
     }
 
     let pinned_until = undefined; // undefined means do not update, null means clear it
-    if (pinned_duration) {
-      if (pinned_duration === 'none') {
+    if (pinned_duration !== undefined) {
+      if (pinned_duration === null || pinned_duration === 'none' || pinned_duration === '') {
         pinned_until = null;
       } else {
         const durationMap = {
@@ -230,8 +238,16 @@ const updateNotice = async (req, res) => {
     if (content !== undefined) updates.content = content;
     if (category !== undefined) updates.category = category;
     if (pdf_url !== undefined) updates.pdf_url = pdf_url;
-    if (priority !== undefined) updates.priority = priority === 'none' ? null : priority;
-    if (target_criteria !== undefined) updates.target_criteria = target_criteria;
+    if (priority !== undefined) updates.priority = priority === 'none' || !priority ? null : priority;
+    if (target_criteria !== undefined) {
+      updates.target_criteria = req.user.role === 'cr'
+        ? {
+            branch: req.user.branch,
+            year: req.user.year_of_grad,
+            section: req.user.section,
+          }
+        : target_criteria;
+    }
     if (pinned_until !== undefined) updates.pinned_until = pinned_until;
 
     // Set is_edited if title, content, or pdf_url changed

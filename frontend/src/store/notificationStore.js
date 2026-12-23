@@ -3,7 +3,7 @@ import api from '../lib/api';
 
 const urlBase64ToUint8Array = (base64String) => {
   const padding = '='.repeat((4 - base64String.length % 4) % 4);
-  const base64 = (base64String + padding).replace(/\-/g, '+').replace(/_/g, '/');
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
   const rawData = window.atob(base64);
   const outputArray = new Uint8Array(rawData.length);
   for (let i = 0; i < rawData.length; ++i) {
@@ -12,7 +12,7 @@ const urlBase64ToUint8Array = (base64String) => {
   return outputArray;
 };
 
-const useNotificationStore = create((set, get) => ({
+const useNotificationStore = create((set) => ({
   notifications: [],
   unreadCount: 0,
   
@@ -48,7 +48,7 @@ const useNotificationStore = create((set, get) => ({
   },
 
   setupPushNotifications: async () => {
-    if (!('serviceWorker' in navigator)) return;
+    if (!('serviceWorker' in navigator) || !('Notification' in window) || !('PushManager' in window)) return;
     
     // Optional: Only ask if they haven't denied
     if (Notification.permission === 'denied') return;

@@ -72,42 +72,41 @@ const NoticeCard = ({ notice, index = 0 }) => {
       </p>
 
       {/* Footer */}
-      <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text-muted)' }}>
-        <div className="flex items-center gap-1.5">
-          <Clock className="w-3.5 h-3.5" />
-          <span>{formatDate(notice.created_at)}</span>
+      <div className="space-y-2 text-xs" style={{ color: 'var(--text-muted)' }}>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <Clock className="w-3.5 h-3.5" />
+            <span>{formatDate(notice.created_at)}</span>
+          </div>
+
+          {(notice.priority || notice.is_edited) && (
+            <div className="flex gap-1.5 items-center">
+              {notice.is_edited && (
+                <span className="text-[10px] italic text-gray-400 dark:text-gray-500">(Edited)</span>
+              )}
+              {notice.priority && (
+                <span
+                  className="text-[10px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider"
+                  style={{
+                    color: priorityColors[notice.priority],
+                    backgroundColor: `${priorityColors[notice.priority]}15`
+                  }}
+                >
+                  {notice.priority}
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
-          {notice.poster && (
-          <div className="flex items-center justify-between mt-1">
-            <div className="flex items-center gap-1.5">
-              <div className="w-5 h-5 rounded-full bg-brand-500/20 flex items-center justify-center">
-                <User className="w-3 h-3" style={{ color: 'var(--brand-500)' }} />
-              </div>
-              <span className="flex items-center gap-2">
-                {notice.poster.name}
-              </span>
+        {notice.poster && (
+          <div className="flex items-center gap-1.5">
+            <div className="w-5 h-5 rounded-full bg-brand-500/20 flex items-center justify-center">
+              <User className="w-3 h-3" style={{ color: 'var(--brand-500)' }} />
             </div>
-            {(notice.priority || notice.is_edited) && (
-              <div className="flex gap-1.5 items-center">
-                {notice.is_edited && (
-                  <span className="text-[10px] italic text-gray-400 dark:text-gray-500">(Edited)</span>
-                )}
-                {notice.priority && (
-                  <span 
-                    className="text-[10px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider" 
-                    style={{ 
-                      color: priorityColors[notice.priority], 
-                      backgroundColor: `${priorityColors[notice.priority]}15` 
-                    }}
-                  >
-                    {notice.priority}
-                  </span>
-                )}
-              </div>
-            )}
+            <span className="truncate">{notice.poster.name}</span>
           </div>
-          )}
+        )}
       </div>
 
       {/* Source indicator */}

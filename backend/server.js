@@ -13,8 +13,20 @@ const pushRoutes = require('./routes/push.routes');
 const app = express();
 
 // Middleware
+const defaultOrigins = ['http://localhost:5173', 'http://localhost:5174', 'http://localhost:5175'];
+const normalizeOrigin = (url) => url.trim().replace(/\/+$/, '');
+const allowedOrigins = process.env.FRONTEND_URL
+  ? process.env.FRONTEND_URL.split(',').map(normalizeOrigin).filter(Boolean)
+  : defaultOrigins;
+
 app.use(cors({
-  origin: process.env.FRONTEND_URL || ['http://localhost:5173', 'http://localhost:5174', 'http://localhost:5175'],
+  origin: (origin, callback) => {
+    // Allow non-browser requests (no Origin header) and matched origins
+    if (!origin || allowedOrigins.includes(normalizeOrigin(origin))) {
+      return callback(null, true);
+    }
+    return callback(new Error(`Origin ${origin} not allowed by CORS`));
+  },
   credentials: true,
 }));
 app.use(express.json({ limit: '10mb' }));

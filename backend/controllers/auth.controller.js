@@ -5,7 +5,8 @@ const supabase = require('../models/supabase');
 // Register a new user
 const register = async (req, res) => {
   try {
-    const { email, password, name, role, course, branch, year_of_grad, dept, section, is_cr, phone } = req.body;
+    const { password, name, role, course, branch, year_of_grad, dept, section, is_cr, phone } = req.body;
+    const email = req.body.email?.trim().toLowerCase();
 
     if (!email || !password || !name) {
       return res.status(400).json({ error: 'Email, password, and name are required.' });
@@ -26,8 +27,8 @@ const register = async (req, res) => {
     const salt = await bcrypt.genSalt(12);
     const hashedPassword = await bcrypt.hash(password, salt);
 
-    // Validate role
-    const validRoles = ['super_admin', 'faculty', 'cr', 'student'];
+    // Validate role (never allow public self-registration as super_admin)
+    const validRoles = ['faculty', 'cr', 'student'];
     const userRole = validRoles.includes(role) ? role : 'student';
 
     // Check if user requires approval
@@ -93,7 +94,8 @@ const register = async (req, res) => {
 // Login with email & password
 const login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { password } = req.body;
+    const email = req.body.email?.trim().toLowerCase();
 
     if (!email || !password) {
       return res.status(400).json({ error: 'Email and password are required.' });
@@ -149,7 +151,7 @@ const getMe = async (req, res) => {
   try {
     const { data: user, error } = await supabase
       .from('users')
-      .select('id, email, name, role, branch, year_of_grad, dept, section, is_cr, avatar_url, created_at')
+      .select('id, email, name, role, course, branch, year_of_grad, dept, section, is_cr, phone, avatar_url, created_at')
       .eq('id', req.user.id)
       .single();
 

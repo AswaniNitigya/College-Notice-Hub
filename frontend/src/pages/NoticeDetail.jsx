@@ -137,43 +137,56 @@ const NoticeDetail = () => {
           </div>
 
           {/* PDF / Image preview */}
-          {(notice.pdf_url || notice.original_image_url) && (
-            <div className="md:w-64 flex-shrink-0">
-              <div className="glass-card p-4">
-                {notice.original_image_url && (
-                  <img
-                    src={notice.original_image_url.startsWith('http') ? notice.original_image_url : `${import.meta.env.VITE_API_URL?.replace('/api', '')}${notice.original_image_url}`}
-                    alt="Original notice"
-                    className="w-full rounded-lg mb-3 border"
-                    style={{ borderColor: 'var(--border-color)' }}
-                  />
-                )}
-                {notice.pdf_url && (
-                  <div className="space-y-2">
-                    <p className="text-xs font-medium truncate" style={{ color: 'var(--text-secondary)' }}>
-                      {notice.pdf_url.split('/').pop() || 'Document.pdf'}
-                    </p>
-                    <a
-                      href={notice.pdf_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center justify-center gap-2 w-full py-2 rounded-lg border text-sm font-medium transition-colors hover:bg-gray-50 dark:hover:bg-gray-800"
-                      style={{ borderColor: 'var(--border-color)', color: 'var(--text-primary)' }}
-                    >
-                      <ExternalLink className="w-4 h-4" /> View Original
-                    </a>
-                    <a
-                      href={notice.pdf_url}
-                      download
-                      className="flex items-center justify-center gap-2 w-full py-2 rounded-lg bg-brand-500 text-white text-sm font-medium hover:bg-brand-600 transition-colors"
-                    >
-                      <Download className="w-4 h-4" /> Download PDF
-                    </a>
-                  </div>
-                )}
+          {(notice.pdf_url || notice.original_image_url) && (() => {
+            const apiOrigin = (api.defaults.baseURL || '').replace(/\/api\/?$/, '');
+            const resolveMediaUrl = (url) => {
+              if (!url) return null;
+              return url.startsWith('http') ? url : `${apiOrigin}${url}`;
+            };
+            const resolvedImage = resolveMediaUrl(notice.original_image_url);
+            const resolvedPdf = resolveMediaUrl(notice.pdf_url);
+            const isImagePdf = resolvedImage && resolvedImage.toLowerCase().endsWith('.pdf');
+            const displayPdf = resolvedPdf || (isImagePdf ? resolvedImage : null);
+            const displayImage = resolvedImage && !isImagePdf ? resolvedImage : null;
+
+            return (
+              <div className="md:w-64 flex-shrink-0">
+                <div className="glass-card p-4">
+                  {displayImage && (
+                    <img
+                      src={displayImage}
+                      alt="Original notice"
+                      className="w-full rounded-lg mb-3 border"
+                      style={{ borderColor: 'var(--border-color)' }}
+                    />
+                  )}
+                  {displayPdf && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-medium truncate" style={{ color: 'var(--text-secondary)' }}>
+                        {displayPdf.split('/').pop() || 'Document.pdf'}
+                      </p>
+                      <a
+                        href={displayPdf}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center justify-center gap-2 w-full py-2 rounded-lg border text-sm font-medium transition-colors hover:bg-gray-50 dark:hover:bg-gray-800"
+                        style={{ borderColor: 'var(--border-color)', color: 'var(--text-primary)' }}
+                      >
+                        <ExternalLink className="w-4 h-4" /> View Original
+                      </a>
+                      <a
+                        href={displayPdf}
+                        download
+                        className="flex items-center justify-center gap-2 w-full py-2 rounded-lg bg-brand-500 text-white text-sm font-medium hover:bg-brand-600 transition-colors"
+                      >
+                        <Download className="w-4 h-4" /> Download PDF
+                      </a>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
       </div>
 

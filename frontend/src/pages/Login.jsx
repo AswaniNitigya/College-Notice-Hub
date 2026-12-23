@@ -3,6 +3,16 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, GraduationCap, Loader2 } from 'lucide-react';
 import useAuthStore from '../store/authStore';
 
+const DECORATIVE_DOTS = [
+  { top: '12%', left: '14%' }, { top: '18%', left: '72%' }, { top: '24%', left: '41%' },
+  { top: '31%', left: '88%' }, { top: '38%', left: '22%' }, { top: '44%', left: '65%' },
+  { top: '52%', left: '10%' }, { top: '58%', left: '79%' }, { top: '63%', left: '34%' },
+  { top: '69%', left: '92%' }, { top: '74%', left: '18%' }, { top: '79%', left: '55%' },
+  { top: '84%', left: '81%' }, { top: '89%', left: '27%' }, { top: '92%', left: '62%' },
+  { top: '8%', left: '53%' }, { top: '27%', left: '9%' }, { top: '47%', left: '94%' },
+  { top: '66%', left: '48%' }, { top: '82%', left: '8%' },
+];
+
 const Login = () => {
   const { login, isLoading, error, clearError } = useAuthStore();
   const navigate = useNavigate();
@@ -32,13 +42,13 @@ const Login = () => {
         <div className="absolute bottom-1/4 left-32 w-12 h-12 bg-indigo-400/10 rounded-full" />
         
         {/* Floating dots */}
-        {[...Array(20)].map((_, i) => (
+        {DECORATIVE_DOTS.map((dot, i) => (
           <div
             key={i}
             className="absolute w-1 h-1 rounded-full bg-white/20"
             style={{
-              top: `${Math.random() * 100}%`,
-              left: `${Math.random() * 100}%`,
+              top: dot.top,
+              left: dot.left,
               animationDelay: `${i * 0.3}s`,
             }}
           />
@@ -88,6 +98,7 @@ const Login = () => {
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
                 <input
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -109,6 +120,7 @@ const Login = () => {
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
                 <input
                   type={showPw ? 'text' : 'password'}
+                  autoComplete="current-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}

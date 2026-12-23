@@ -52,10 +52,8 @@ const Register = () => {
     if (result && result.pending) {
       setIsPendingApproval(true);
     } else if (result && result.success) {
-      setSuccessMessage('Account creation successful!');
-      setTimeout(() => {
-        navigate('/login');
-      }, 2000);
+      setSuccessMessage('Account created successfully!');
+      navigate('/');
     }
   };
 

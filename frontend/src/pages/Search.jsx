@@ -18,22 +18,24 @@ const Search = () => {
     const q = searchParams.get('q');
     if (q) {
       setQuery(q);
-      handleSearch(q);
+      handleSearch(q, category);
     }
-  }, []);
+  }, [searchParams]);
 
-  const handleSearch = async (searchQ) => {
-    const q = searchQ || query;
+  const handleSearch = async (searchQ, selectedCategory = category) => {
+    const q = searchQ ?? query;
     if (!q.trim()) return;
 
     try {
       setLoading(true);
       setSearched(true);
       const params = { q };
-      if (category !== 'all') params.category = category;
+      if (selectedCategory !== 'all') params.category = selectedCategory;
       const { data } = await api.get('/notices/search', { params });
       setResults(data.notices || []);
-      setSearchParams({ q });
+      if (searchParams.get('q') !== q) {
+        setSearchParams({ q });
+      }
     } catch (err) {
       console.error('Search error:', err);
     } finally {
@@ -74,7 +76,7 @@ const Search = () => {
       <div className="flex flex-wrap gap-2 mb-6">
         {CATEGORIES.map((cat) => (
           <button key={cat}
-            onClick={() => { setCategory(cat); if (searched) handleSearch(); }}
+            onClick={() => { setCategory(cat); if (searched) handleSearch(query, cat); }}
             className={`filter-chip ${category === cat ? 'active' : ''}`}>
             {cat.charAt(0).toUpperCase() + cat.slice(1)}
           </button>

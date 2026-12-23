@@ -14,6 +14,7 @@ const OCRUpload = () => {
   const [hindiText, setHindiText] = useState('');
   const [englishText, setEnglishText] = useState('');
   const [imageUrl, setImageUrl] = useState('');
+  const [sourceType, setSourceType] = useState('image');
   const [posting, setPosting] = useState(false);
   const [posted, setPosted] = useState(false);
   const [title, setTitle] = useState('');
@@ -63,7 +64,8 @@ const OCRUpload = () => {
       setProgress(100);
       setHindiText(data.hindi_text || '');
       setEnglishText(data.english_text || '');
-      setImageUrl(data.image_url || '');
+      setImageUrl(data.file_url || data.image_url || '');
+      setSourceType(data.source_type || (isPDF(file) ? 'pdf' : 'image'));
     } catch (err) {
       console.error('OCR failed:', err);
       alert('OCR processing failed: ' + (err.response?.data?.error || err.message));
@@ -88,7 +90,8 @@ const OCRUpload = () => {
         title,
         content: englishText || hindiText,
         category,
-        original_image_url: imageUrl,
+        original_image_url: sourceType === 'pdf' ? null : imageUrl,
+        pdf_url: sourceType === 'pdf' ? imageUrl : null,
         target_criteria: targetCriteria,
         status,
       });
@@ -108,6 +111,7 @@ const OCRUpload = () => {
     setHindiText('');
     setEnglishText('');
     setImageUrl('');
+    setSourceType('image');
     setTitle('');
     setPosted(false);
     setProgress(0);
